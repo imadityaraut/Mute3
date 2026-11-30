@@ -1,0 +1,50 @@
+name: Build mute3 APK
+
+on:
+  push:
+    branches: [ "**" ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Build mute3
+    runs-on: ubuntu-latest
+    steps:
+      - name: Get mute3 code
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 8.9
+
+      - name: Build signed APK
+        run: gradle assembleRelease --no-daemon
+
+      - name: Rename APK to mute3.apk
+        run: cp app/build/outputs/apk/release/app-release.apk mute3.apk
+
+      - name: Save mute3.apk as artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: mute3-apk
+          path: mute3.apk
+
+      - name: Publish mute3.apk as a release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: mute3-build-${{ github.run_number }}
+          name: mute3 build ${{ github.run_number }}
+          files: mute3.apk
